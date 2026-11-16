@@ -136,3 +136,5 @@ local hudOK, hudError = pcall(require, "durability")
 if not hudOK then log("HUD load failed: " .. tostring(hudError)) end
 local layoutOK, layoutError = pcall(function() require("equipment_layout")(later) end)
 if not layoutOK then log("Equipment layout load failed: " .. tostring(layoutError)) end
+local markersOK, markersError = pcall(function() require("supply_markers")(later) end)
+if not markersOK then log("Compass supply markers load failed: " .. tostring(markersError)) end
