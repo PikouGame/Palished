@@ -138,3 +138,5 @@ local layoutOK, layoutError = pcall(function() require("equipment_layout")(later
 if not layoutOK then log("Equipment layout load failed: " .. tostring(layoutError)) end
 local ringOK, ringError = pcall(function() require("craft_ring")(later) end)
 if not ringOK then log("Craft ring load failed: " .. tostring(ringError)) end
+local markersOK, markersError = pcall(function() require("supply_markers")(later) end)
+if not markersOK then log("Compass supply markers load failed: " .. tostring(markersError)) end
