@@ -3,6 +3,8 @@
 -- then the game's own events. A bench works at its own pace; each finished craft lowers the queue, raises the
 -- stock and makes the game write the count again (SetProductNum, then the hook); the progress reaches the panel
 -- at the bench's cadence (OnReflectWorkProgress, then the hook). The clock the mod reads counts whole seconds.
+-- A bench made with fields=true also carries the game's own pace (the work a craft needs and gets a second) and
+-- its own prediction for the craft in progress; without it, the mod has only what it can measure.
 local root=arg[1] or './'
 package.path=root..'Scripts/?.lua;'..package.path
 local UI='/Game/Pal/Blueprint/UI/'
@@ -82,7 +84,16 @@ local function newBench(address,o)
         end,
         IsProductNumInfinite=function(_,n) assert(n==b.seenQueue,'asked about another number');return n==ENDLESS end})
     local fields={GetProgressRate=function() b.asked.rate=b.asked.rate+1;return b.seenRate end}
-    if not o.nofields then fields.RequiredWorkAmount=100;fields.ReplicatedWorkAmountBySec=100/b.turn end
+    if o.fields then
+        fields.RequiredWorkAmount=100;fields.ReplicatedWorkAmountBySec=100/b.turn
+        -- the game's own prediction for the craft in progress: `more` seconds apart from the plain sum, or o.says
+        fields.GetRemainWorkPredicateTime=function()
+            b.asked.predict=(b.asked.predict or 0)+1
+            if o.says then return o.says end
+            return b.working and math.ceil((1-b.rate)*b.turn+(o.more or 0)) or -1
+        end
+        b.fields,b.lie,b.keeps=fields,o.lie or 1,o.keeps -- lie: the fields' pace over the real one; keeps: a speed is left when the work stops
+    end
     b.work=object(fields)
     b.indicator=object({WBP_PalCraftInfo=b.info,Model=b.model})
     if o.nomodel then kill(b.model) end
@@ -94,8 +105,10 @@ local function die(b) b.dead=true;kill(b.label);kill(b.info);kill(b.model);kill(
 local function seconds(b) -- the time the panel shows, in seconds, and the size of its step
     local s=b.text:sub(#b.game+1)
     if s=='' then return nil end
-    assert(s:sub(1,2)=='  ' and s:sub(3,3)=='~','two spaces, then the time: ['..s..']')
+    assert(s:sub(1,2)=='  ' and s:sub(3,3)~=' ','two spaces, then the time: ['..s..']')
     s=s:sub(3)
+    local h,m,sec=s:match('^(%d+):(%d%d):(%d%d)$');if h then assert(h+0>0 and m+0<60 and sec+0<60);return h*3600+m*60+sec,1,true end
+    m,sec=s:match('^(%d+):(%d%d)$');if m then assert(m+0<60 and sec+0<60);return m*60+sec,1,true end
     local n=s:match('^~(%d+) s$');if n then return tonumber(n),5 end
     n=s:match('^~(%d+) min$');if n then return n*60,n+0<10 and 60 or 300 end
     local h,m=s:match('^~(%d+) h (%d%d)$');if h then assert(tonumber(m)%15==0 and tonumber(m)>0 and tonumber(m)<60);return h*3600+m*60,h+0<3 and 900 or 1800 end
@@ -118,13 +131,14 @@ local function step(b)
         end
     end
     b.seenRate=(b.held and W.now<b.held) and 0.999 or b.rate
+    if b.fields then b.fields.ReplicatedWorkAmountBySec=(b.working or b.keeps) and 100/b.turn*b.lie or 0 end
     if b.last or ((b.working or b.chatter) and W.now>=b.next) then
         b.last=nil
         reflect(b)
         b.next=W.now+math.max(W.frame,type(b.every)=='function' and b.every() or b.every)
     end
-    local shown,size=seconds(b)
-    b.trace[#b.trace+1]={t=W.now,shown=shown,step=size,truth=b.working and (b.queue-b.rate)*b.turn or nil,text=b.text}
+    local shown,size,clock=seconds(b)
+    b.trace[#b.trace+1]={t=W.now,shown=shown,step=size,clock=clock,truth=b.working and (b.queue-b.rate)*b.turn or nil,text=b.text}
 end
 local function advance(ms)
     local target=W.now+ms
@@ -152,7 +166,7 @@ function ExecuteWithDelay() error('ExecuteWithDelay: use ExecuteInGameThreadWith
 function ExecuteInGameThread() error('ExecuteInGameThread: use ExecuteInGameThreadWithDelay',2) end
 function LoopAsync() error('LoopAsync: use LoopInGameThreadWithDelay',2) end
 function ExecuteInGameThreadWithDelay(ms,fn) W.delays=W.delays+1;return sched(W.jobs,ms,fn) end
-function LoopInGameThreadWithDelay(ms,fn) assert(ms>=500,'this loop has nothing to do more than twice a second');W.loops=W.loops+1;return sched(W.jobs,ms,fn,ms) end
+function LoopInGameThreadWithDelay(ms,fn) assert(ms>=200,'this loop has nothing to do more than five times a second');W.loops=W.loops+1;return sched(W.jobs,ms,fn,ms) end
 local function cancel(handle)
     assert(math.type(handle)=='integer','bad handle')
     for i,job in ipairs(W.jobs) do
@@ -293,7 +307,7 @@ do
     local lasted=(done-1100)/1000
     assert(b.asked.queue<=2*lasted+12 and b.asked.rate<=lasted+2 and b.reflected>5000,
         'the game is asked once a second, not at every progress: '..b.asked.queue..' '..b.asked.rate)
-    local measured=W.logs[2]:match('^%[Palished%] Craft time: first pace measured, (%d+%.%d) s per craft %(the game\'s own fields say 10%.0 s%)\n$')
+    local measured=W.logs[2]:match('^%[Palished%] Craft time: first pace measured, (%d+%.%d) s per craft %(the game\'s own fields say nothing; for the craft in progress the game predicts nothing, the measure %d+ s%)\n$')
     assert(measured and math.abs(measured-10)<=0.3,'the pace line, a whole-second clock allowing: '..W.logs[2])
     assert(#W.logs==2 and W.loops==1,'two lines in all, one loop')
     advance(12000)
@@ -532,12 +546,153 @@ do
     assert(count('ERROR')==0)
 end
 
--- 14. the game's own fields are missing: the pace line says so, and nothing fails
+-- 14. THE CLOCK. With the game's own pace the time is there at the first reading and counts down every second.
+local function ticking(b,from,to,most) -- the clock goes down one second at a time; `most` other steps are allowed
+    local last,other,n=nil,0,0
+    for _,p in ipairs(b.trace) do
+        if p.t>from and p.t<=to and p.shown then
+            assert(p.clock,'not a clock at '..p.t..' ms: ['..p.text..']')
+            if last and p.shown~=last then
+                n=n+1
+                if p.shown~=last-1 then other=other+1;assert(math.abs(p.shown-last)<=3,('the clock jumped from %d to %d at %d ms'):format(last,p.shown,p.t)) end
+            end
+            last=p.shown
+        end
+    end
+    assert(other<=(most or 0),other..' steps of the clock were not one second down')
+    return n
+end
 do
+    -- solo: 70 items left, 10 a craft, 10 s a craft, like the bench of section 1
     ready()
-    local b=newBench(100,{queue=9,turn=30,nofields=true})
-    advance(9000)
-    assert(seconds(b)==240 and count(' s per craft (the game\'s own fields say nothing)')==1 and count('ERROR')==0)
+    local b=newBench(100,{queue=7,turn=10,per=10,stock=20,fields=true})
+    advance(80000)
+    local t0=first(b)
+    assert(t0<=1088+32,'the clock is there at the first reading, not after six seconds: '..t0)
+    local done
+    for _,p in ipairs(b.trace) do if not p.truth then done=p.t;break end end
+    always(b,t0-16,done-16)
+    never(b,done-16,W.now)
+    assert(ticking(b,t0-16,done)>=68,'it ticks every second')
+    near(b,t0-16,done,0,1.5)
+    assert(b.trace[#b.trace].text=='/90' and b.queue==0)
+    assert(b.asked.queue<=2*70+12 and b.asked.rate<=72,'still one reading a second: '..b.asked.queue..' '..b.asked.rate)
+    assert(b.writes<=72+7+2,'one write a second and one for each count the game wrote again, not '..b.writes)
+    assert(count('per craft (the game\'s own fields say 10.0 s; for the craft in progress the game predicts ')==1 and count('ERROR')==0,'the pace line carries the game\'s own numbers')
+    advance(12000);quiet()
+    -- the shapes of a clock
+    for _,case in ipairs({{3,10,'  0:29'},{7,10,'  1:09'},{9,30,'  4:29'},{60,60,'  59:59'},{61,60,'  1:00:59'},{600,60,'  9:59:59'},{6000,60,'  99:59:59'},{6002,60,''}}) do
+        ready();advance(912)
+        b=newBench(100,{queue=case[1],turn=case[2],fields=true})
+        advance(1016)
+        assert(b.text:sub(#b.game+1)==case[3],('%d crafts of %d s, one second in: [%s], expected [%s]'):format(case[1],case[2],b.text:sub(#b.game+1),case[3]))
+    end
+    -- a dedicated server's uneven cadence: the clock runs on between two readings
+    for _,gaps in ipairs({{250,300},{800,1200},{2400,3600},{250,3000}}) do
+        for phase=0,900,300 do
+            ready({phase=phase})
+            b=newBench(100,{queue=12,turn=15,fields=true,every=uneven(gaps[1],gaps[2],gaps[1]+phase)})
+            advance(190000)
+            t0=first(b)
+            for _,p in ipairs(b.trace) do if not p.truth then done=p.t;break end end
+            always(b,t0-16,done-16)
+            local label=('gaps %d-%d ms, phase %d'):format(gaps[1],gaps[2],phase)
+            assert(ticking(b,t0-16,done,2)>=170,label..': it ticks every second')
+            near(b,t0-16,done,0,2.5)
+            assert(b.queue==0 and b.text==b.game and count('ERROR')==0,label)
+        end
+    end
+    -- online, the queue and the progress disagree for a moment at the end of each craft: the clock does not jump
+    for _,lag in ipairs({{lagQueue=1300},{lagRate=1300},{lagQueue=2500}}) do
+        ready()
+        lag.queue,lag.turn,lag.every,lag.fields=6,60,250,true
+        b=newBench(100,lag)
+        advance(362000)
+        t0=first(b)
+        ticking(b,t0-16,360000-3000,0)
+        near(b,t0-16,360000-3000,0,2.5)
+    end
+    -- the player changes the queue: three seconds later the clock has the new time, and never left the panel
+    ready()
+    b=newBench(100,{queue=9,turn=30,fields=true})
+    advance(20000)
+    b.queue,b.seenQueue=29,29;rewrite(b)
+    local changed=W.now
+    advance(2500);assert(seconds(b)<270,'the old time while the jump is not believed yet')
+    advance(2500);assert(seconds(b)>800,'then the new one')
+    always(b,changed,W.now)
+    near(b,changed+4500,W.now,0,2)
+    -- the work stops and the game says so (its pace falls to nothing): the clock goes at the next reading
+    ready()
+    b=newBench(100,{queue=9,turn=30,fields=true})
+    advance(20000)
+    b.working,b.chatter=false,true
+    advance(1100);assert(not seconds(b),'no clock on a bench the game says is idle')
+    b.working=true
+    advance(2100);assert(seconds(b),'and back with the work')
+    -- the work stops and the game goes silent: the clock runs four seconds more, waits, and is gone after ten
+    b.working,b.chatter=false,false
+    local stopped,held=W.now,nil
+    advance(7000)
+    for _,p in ipairs(b.trace) do if p.t>stopped+5000 and p.t<=stopped+7000 then held=held or p.shown;assert(p.shown==held,'a waiting clock does not move') end end
+    advance(4500);assert(not seconds(b))
+    quiet()
+    -- the work stops, the game keeps saying the same thing and its fields still claim a pace: gone after six seconds
+    ready()
+    b=newBench(100,{queue=9,turn=30,fields=true,keeps=true})
+    advance(20000)
+    b.working,b.chatter=false,true
+    advance(7100);assert(not seconds(b),'a bench that does not move shows no clock')
+    advance(5000);assert(not seconds(b) and count('ERROR')==0)
+    -- the game's fields claim twice the real pace: after ten seconds of disagreement the measure takes over, in words
+    ready()
+    b=newBench(100,{queue=30,turn=20,fields=true,lie=2})
+    advance(30000)
+    local p=b.trace[#b.trace]
+    assert(p.shown and not p.clock and math.abs(p.shown-p.truth)<=60+0.15*p.truth,'words near the truth, not a wrong clock: '..p.text)
+    -- a Pal joins: the game's pace changes at once, the clock follows, and the lagging measure does not push it out
+    ready()
+    b=newBench(100,{queue=30,turn=20,fields=true})
+    advance(20000)
+    b.turn=10
+    changed=W.now
+    advance(40000)
+    for _,q in ipairs(b.trace) do if q.t>changed+2500 then assert(q.clock,'still a clock at '..q.t..': ['..q.text..']') end end
+    near(b,changed+2500,W.now,0,2.5)
+    assert(count('ERROR')==0)
+    -- the pace changes early, with readings three seconds apart: for a moment what the game promised and what was
+    -- made disagree; the clock stays, because a doubt must last ten seconds
+    for phase=0,900,300 do
+        ready({phase=phase})
+        b=newBench(100,{queue=30,turn=20,fields=true,every=uneven(2400,3600,77+phase)})
+        advance(8000)
+        b.turn=8
+        advance(40000)
+        for _,q in ipairs(b.trace) do if q.shown then assert(q.clock,'phase '..phase..': words in place of the clock at '..q.t..': ['..q.text..']') end end
+    end
+    -- the craft in progress is told by the game's own prediction (the one behind its egg and building clocks)
+    ready()
+    b=newBench(100,{queue=3,turn=60,fields=true,more=2})
+    advance(20000)
+    p=b.trace[#b.trace]
+    assert(p.clock and p.shown-p.truth>=1.4 and p.shown-p.truth<=3.1 and b.asked.predict>=18,('the clock is the game\'s own, two seconds over the plain sum: %d against %.1f'):format(p.shown,p.truth))
+    -- unless that prediction tells another story than the progress, or has nothing to say: then the plain sum
+    for _,says in ipairs({999,0,-1}) do
+        ready()
+        b=newBench(100,{queue=3,turn=60,fields=true,says=says})
+        advance(20000)
+        p=b.trace[#b.trace]
+        assert(p.clock and math.abs(p.shown-p.truth)<=1.5,('a prediction of %d is left aside: %d against %.1f'):format(says,p.shown,p.truth))
+        near(b,first(b)-16,W.now,0,1.5)
+    end
+    -- a first reading taken while the queue and the progress disagree: still a clock, and soon the right one
+    ready()
+    b=newBench(100,{queue=9,turn=30,rate=0.01,seenQueue=10,fields=true})
+    at(600,function() b.seenQueue=9 end)
+    advance(25000)
+    for _,q in ipairs(b.trace) do if q.shown then assert(q.clock,'words in place of the clock at '..q.t..': ['..q.text..']') end end
+    near(b,W.now-15000,W.now,0,1.5)
+    assert(count('ERROR')==0)
 end
 
 -- 15. the scripts are loaded again in the middle of a game: the time the old ones left is not written twice
@@ -556,5 +711,5 @@ do
 end
 
 os.time=realtime
-io.write('PASS: craft time measured on the game\'s own queue and progress, solo and at a dedicated server\'s uneven pace; '
-    ..'words that hold still; the game\'s text kept; jumps, pauses, endings, reloads and failures; no timer left behind\n')
+io.write('PASS: craft time: a clock from the game\'s own pace, ticking every second, solo and at a dedicated server\'s uneven pace; '
+    ..'without that pace, measured words that hold still; the game\'s text kept; jumps, pauses, endings, reloads and failures; no timer left behind\n')
