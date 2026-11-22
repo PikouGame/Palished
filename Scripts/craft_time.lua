@@ -3,6 +3,7 @@
 -- queue and how far the current one is. The pace is how fast that pair goes down. Nothing is asked of the server,
 -- and nothing is written but that one text.
 assert(type(CancelDelayedAction) == "function", "the craft time needs a UE4SS loader with CancelDelayedAction")
+assert(type(os) == "table" and type(os.time) == "function", "the craft time needs os.time from the loader's Lua")
 local helpers = require("UEHelpers")
 local UI = "/Game/Pal/Blueprint/UI/"
 local INDICATOR = UI .. "CovertItemMenu/StatusIndicator/WBP_ConvertItemStatusIndicator.WBP_ConvertItemStatusIndicator_C"

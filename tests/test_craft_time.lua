@@ -254,6 +254,10 @@ do
     local ok,err=pcall(require,'craft_time')
     CancelDelayedAction=cancel
     assert(not ok and tostring(err):find('the craft time needs a UE4SS loader with CancelDelayedAction',1,true),'loading without CancelDelayedAction')
+    local clock=os.time;os.time=nil;package.loaded.craft_time=nil
+    ok,err=pcall(require,'craft_time')
+    os.time=clock
+    assert(not ok and tostring(err):find('the craft time needs os.time',1,true),'loading without a clock')
     boot()
     assert(W.notify and W.delays==1 and W.loops==0 and not next(W.hooks),'load: one notification, one delayed pass, no loop, no hook yet')
     advance(1100)
