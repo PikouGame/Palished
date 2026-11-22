@@ -1,6 +1,7 @@
 -- The craft ring over a workbench (WBP_PalCraftInfo: item icon, orange ring, "3/10") follows the work by jumps:
--- the game hands it a new rate only when the work amount is reflected, on its work tick.
--- Each new rate is a sample. The ring glides from where it is to the sample, over the time the last samples
+-- the game hands it a new rate only when the work amount is reflected, on its work tick. On a dedicated server
+-- the server does the work and the client is sent the amount, at a pace that is the server's and not even.
+-- Each new rate is a sample. The ring glides from where it is to the sample, a little longer than the samples
 -- were apart, and finishes its turn before it starts the next item. It is never ahead of the game's own value.
 -- Only the ring's two display values are written; the work, the items and the count stay the game's.
 assert(type(CancelDelayedAction) == "function", "the craft ring needs a UE4SS loader with CancelDelayedAction")
@@ -9,7 +10,8 @@ local PATH = "/Game/Pal/Blueprint/UI/UserInterface/InGame/CampInfo/WBP_PalCraftI
 local HOOK = PATH .. ":SetWorkProgressRate"
 local TICK = 33     -- ms between two steps of a moving ring
 local FIRST = 8     -- steps of a glide while the pace of the samples is not known yet
-local LONG = 60     -- steps: longer than any pace; a ring with no new sample for that long goes back to the game
+local SLACK = 1.25  -- a glide lasts that much longer than the pace: a sample that comes late finds the ring still moving
+local LONG = 120    -- steps: longer than any pace; a ring with no new sample for that long goes back to the game
 local FAST = 2      -- steps: samples this close are one refresh in several pieces, not a pace
 local CLOSE = 3     -- that many close samples in a row: the game keeps the ring fluid, its own easing is left alone
 local MOST = 8      -- rings followed at once; any other stays as the game draws it
@@ -52,7 +54,7 @@ local function retarget(ring, rate)
     if ring.free then x, lap = rate, false
     elseif not lap and rate < x then x = rate end -- started over with no item finished: no turn to complete
     ring.from, ring.to, ring.lap = x, lap and 1 + rate or rate, lap
-    ring.start, ring.span = now, math.min(LONG, math.max(1, ring.gap or pace or FIRST))
+    ring.start, ring.span = now, math.min(LONG, math.max(1, (ring.gap or pace or FIRST) * SLACK))
     if not ring.free then draw(ring, true) end
 end
 

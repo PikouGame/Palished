@@ -218,6 +218,7 @@ end
 
 -- 1. the complaint, in the game alone: the ring jumps at each sample, then waits for the next
 local STEP,EVERY,N=0.07,1000,10
+local IDLE=6500 -- longer than the 120 steps a ring is kept after its last sample, at any frame rate used here
 local function steady(opts)
     ready(opts)
     local bench,t0=newBench(100),W.now
@@ -242,11 +243,11 @@ for _,frame in ipairs({7,16,33}) do
         assert(#down==0,'the ring went back'..why)
         assert(highest(up)<=1.6*median(up),'uneven steps: '..highest(up)..' against '..median(up)..why)
         for _,p in ipairs(h) do assert(p.v<=truthAt(bench,p.t)+1e-6,'the ring is ahead of the game'..why) end
-        -- one sample late at most: when a sample comes, the ring has reached the one before
+        -- a sample and a quarter late, no more: when a sample comes, the ring is nearly on the one before
         for k=4,N do
             local due=t0+100+(k-1)*EVERY
             local before=shown(bench,due-2*frame,due-frame)[1]
-            assert(before.v>=STEP*(k-1)-0.15*STEP,'late on sample '..(k-1)..why)
+            assert(before.v>=STEP*(k-1)-0.40*STEP,'late on sample '..(k-1)..why)
         end
         -- after the first sample of a ring, following it reads nothing from the game
         assert(W.reads==1,'the loop or a sample read the game '..W.reads..' times'..why)
@@ -254,7 +255,7 @@ for _,frame in ipairs({7,16,33}) do
         advance(1500)
         local arrived=bench.writes
         advance(300);assert(bench.writes==arrived,'a ring that has arrived was written again'..why)
-        advance(2200)
+        advance(IDLE-1800)
         assert(bench.store.CurrentValue==f32(STEP*N) and bench.store.TargetValue==f32(STEP*N),'the ring must end on the game\'s value'..why)
         assert(#W.jobs==0 and W.loops==1 and W.cancels==1,'an idle ring must leave no timer'..why)
         local writes=bench.writes
@@ -265,7 +266,7 @@ for _,frame in ipairs({7,16,33}) do
         -- the work resumes: one new loop, and a glide again
         setRate(bench,STEP*(N+1));advance(frame)
         assert(W.loops==2 and bench.store.CurrentValue<f32(STEP*(N+1)),'the work resumed: the ring must glide again'..why)
-        advance(4000)
+        advance(IDLE)
         assert(bench.store.CurrentValue==f32(STEP*(N+1)) and #W.jobs==0 and W.cancels==2,'second stop'..why)
         assert(count('ERROR')==0,W.logs[#W.logs])
     end
@@ -299,6 +300,36 @@ for _,frame in ipairs({7,16,33}) do
     local up,down=moves(h)
     assert(#down==0 and stall(h)<=150 and highest(up)<=1.6*median(up),'paired samples: uneven glide (frame '..frame..' ms), longest wait '..stall(h)..' ms')
     assert(count('ERROR')==0,W.logs[#W.logs])
+end
+
+-- 3c. on a dedicated server the samples are the server's: an uneven pace, slow or quick. Still one glide.
+do
+    local seed
+    local function random() seed=(seed*1103515245+12345)%2147483648;return seed/2147483648 end
+    for _,frame in ipairs({7,16,33}) do
+        for _,pace in ipairs({250,1000,3000}) do
+            local why=' (frame '..frame..' ms, a sample every '..pace..' ms, 20 % earlier or later)'
+            seed=12345
+            ready({frame=frame})
+            local bench,t0=newBench(100),W.now
+            local t,v,times=100,0,{}
+            while v<0.9 do
+                local gap=pace*(0.8+0.4*random())
+                t,v=t+gap,v+0.02*gap/pace -- the server gives more work for more time
+                local value=v
+                times[#times+1]=math.floor(t)
+                at(math.floor(t),function() setRate(bench,value) end)
+            end
+            advance(math.floor(t)+100)
+            local h=shown(bench,t0+times[3],t0+times[#times])
+            local up,down=moves(h)
+            assert(stall(h)<=150,'the ring waited '..stall(h)..' ms for the server'..why)
+            assert(#down==0 and highest(up)<=1.6*median(up),'uneven glide'..why)
+            for _,p in ipairs(h) do assert(p.v<=truthAt(bench,p.t)+1e-6,'the ring is ahead of the server'..why) end
+            advance(pace*2+IDLE)
+            assert(bench.store.CurrentValue==f32(v) and #W.jobs==0 and count('ERROR')==0,'after the work'..why)
+        end
+    end
 end
 
 -- 4. one turn per item: the ring finishes its turn, then starts the next from empty
@@ -362,7 +393,7 @@ do
     local bench,t0=newBench(100),W.now
     work(bench,100,EVERY,{0.20,0.30,0.40})
     at(2600,function() setRate(bench,0) end)
-    advance(6000)
+    advance(2600+IDLE)
     for _,p in ipairs(shown(bench,t0+2600,W.now)) do assert(p.v==0,'a cancelled order must empty the ring at once') end
     for _,p in ipairs(bench.history) do assert(p.v<=f32(0.40),'a turn was invented') end
     assert(#W.jobs==0 and count('ERROR')==0)
@@ -401,7 +432,7 @@ do
     advance(100+4*EVERY)
     for i=1,8 do assert(benches[i].writes>0,'ring '..i..' not followed') end
     assert(benches[9].writes==0,'a ninth ring was followed')
-    advance(4000)
+    advance(IDLE)
     assert(#W.jobs==0 and count('ERROR')==0)
     -- a place freed by an idle ring serves the next one
     setRate(benches[9],0.5);advance(16)
@@ -427,7 +458,7 @@ do
     local new=newBench(700,{shown=0.5})
     setRate(new,0.6);advance(16)
     assert(new.history[#new.history].v>=f32(0.5) and new.history[#new.history].v<f32(0.6),'the new ring must glide from its own value')
-    advance(4000);assert(new.store.CurrentValue==f32(0.6) and #W.jobs==0)
+    advance(IDLE);assert(new.store.CurrentValue==f32(0.6) and #W.jobs==0)
     -- a craft info whose ring is gone, a rate that is not a number
     local bare=newBench(900);kill(bare.gauge);bare.dead=true
     W.hook({get=function() return bare.info end},{get=function() return 0.3 end})
@@ -449,7 +480,7 @@ do
     setRate(broken,0.5);setRate(broken,0.6)
     assert(count('ERROR')==1,'the same error must be said once')
     -- the game still owns the released ring, and the mod follows it again at its next sample
-    setRate(good,0.4);advance(4000)
+    setRate(good,0.4);advance(IDLE)
     assert(good.store.CurrentValue==f32(0.4) and good.writes>writes and #W.jobs==0)
 end
-realprint('PASS: craft ring glides between the game\'s samples at any frame rate, never ahead, one turn per item, cancelled orders, fluid rings left alone, eight rings at most, dead objects, idle cost zero, one hook, errors said once.')
+realprint('PASS: craft ring glides between the game\'s samples at any frame rate, a dedicated server\'s uneven pace, never ahead, one turn per item, cancelled orders, fluid rings left alone, eight rings at most, dead objects, idle cost zero, one hook, errors said once.')
