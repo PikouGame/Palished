@@ -30,10 +30,10 @@ Remove only the `Palished` folder and its loader-list entry while the game is cl
 
 ## Version and testing
 
-Current release: **1.3.0-beta**. New in this release: the compass pictures for supply drops were seen in game on the author's dedicated server before release, and the craft ring has passed its automated checks only; it has not been confirmed in game yet. On 1.2.0 the author confirmed R and Ctrl+R at the repair bench, and that session's log and captures show the key hints, the durability display and the equipment alignment at work. The unarmed HUD was last confirmed in game on 1.1.2.
+Current release: **1.3.0-beta**. New in this release: the author saw the craft ring glide in game with this release, playing on his dedicated server, and the compass pictures for supply drops were seen in game on the same server before release. On 1.2.0 the author confirmed R and Ctrl+R at the repair bench, and that session's log and captures show the key hints, the durability display and the equipment alignment at work. The unarmed HUD was last confirmed in game on 1.1.2.
 Tested on Palworld **1.0.5.102999**, UE4SS Palworld fork **2281fa31**, running Windows executables through Wine/Proton. Automated checks cover menu/disabled-button guards, native repair routes, Ctrl priority, cooldown, localized button hints, the durability HUD, the unarmed icon, the equipment layout, the craft ring (also at a dedicated server's uneven pace) and the compass markers.
 
-Not verified across other game/loader versions, native Windows OS installations, controller bindings, or other HUD mods. UI names may change in future game updates. The durability HUD is for the equipped tool/weapon, not every inventory item.
+Not verified across other game/loader versions, native Windows OS installations, controller bindings, or other HUD mods. The craft ring has not been checked in a single-player world yet. UI names may change in future game updates. The durability HUD is for the equipped tool/weapon, not every inventory item.
 
 ## Share your experience
 

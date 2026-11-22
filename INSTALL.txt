@@ -27,8 +27,9 @@ line in the loader's mods list first.
 
 Tested: Palworld 1.0.5.102999, UE4SS 2281fa31, Windows executable via Wine/Proton.
 On 1.2.0 the author confirmed R and Ctrl+R in game; the durability display
-was seen in that session's captures. New in 1.3.0: the compass pictures were
-seen in game before release; the craft ring has passed automated checks only.
+was seen in that session's captures. New in 1.3.0: the author saw the craft
+ring glide in game on his dedicated server; the compass pictures were seen in
+game before release. The ring has not been checked in a single-player world.
 Other versions, native Windows OS, controller bindings and HUD-mod conflicts
 remain unverified.
 
