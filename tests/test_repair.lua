@@ -32,6 +32,8 @@ local layoutLater
 package.preload.equipment_layout=function()return function(later)layoutLater=later end end
 local ringLater
 package.preload.craft_ring=function()return function(later)ringLater=later end end
+local timeLater
+package.preload.craft_time=function()return function(later)timeLater=later end end
 local markersLater
 package.preload.supply_markers=function()return function(later)markersLater=later end end
 Key={R=82};ModifierKey={CONTROL=17}
@@ -72,6 +74,7 @@ loadMain()
 refused('single');refused('all');press('single');press('all');assert(count.single==0 and count.all==0,'acted outside menu')
 local ran=0;layoutLater(100,function()ran=ran+1 end);advance(99);assert(ran==0,'later fired early');advance(1);assert(ran==1,'the layout module gets a game-thread timer')
 assert(ringLater==layoutLater,'the craft ring module gets the same game-thread timer')
+assert(timeLater==layoutLater,'the craft time module gets the same game-thread timer')
 layoutLater(0,function()error('boom')end);advance(1);assert(logs[#logs]:find('ERROR',1,true) and logs[#logs]:find('boom',1,true));logs[#logs]=nil
 assert(markersLater==layoutLater,"the compass markers module gets the same game-thread timer")
 windows={w};for _,fn in pairs(notifications)do fn(w)end;advance(650)
