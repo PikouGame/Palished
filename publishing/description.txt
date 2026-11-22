@@ -8,12 +8,14 @@ The little improvements
 • R repairs the selected item at a repair bench; Ctrl+R opens the normal Repair All confirmation. The buttons show the shortcuts in your current language.
 • Tidier equipment columns: aligned slots, consistent section spacing, and Sphere Module level with the last accessory row. Native styling, slot sizes and controls are preserved.
 • Empty hands get the game's native fist icon and localized Unarmed label.
+• The craft ring over a workbench glides between the game's progress updates and finishes its turn before the next item starts, also on a dedicated server.
+• On the compass, a supply drop shows what really fell: a bandit crate or a meteorite.
 
 Getting started
 Client only. Requires a compatible UE4SS loader for Palworld; no server installation is needed.
 
 1. Close Palworld.
-2. Copy Palished into your existing UE4SS Mods folder.
+2. Copy Palished into your existing UE4SS Mods folder, with its Icons folder.
 3. UE4SS hot reload uses Ctrl+R by default. Set EnableHotReloadSystem = 0 in UE4SS-settings.ini, or change HotReloadKey.
 4. Restart the game.
 

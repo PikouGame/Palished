@@ -1,3 +1,12 @@
+1.3.0-beta — a ring that glides, a compass that tells
+
+The craft ring over a workbench now glides from one progress update to the next instead of jumping and waiting, and finishes its turn before the next item starts. It follows the game's own value and is never ahead of it; connected to a dedicated server, it keeps the server's pace.
+On the compass, a supply drop now shows what really fell: a bandit crate or a meteorite. Any other marker keeps the game's icon. The two pictures are in the mod's Icons folder: keep it beside Scripts.
+Both only change what is drawn. Crafting, supply drops, items and saves stay the game's.
+The craft ring needs a loader with CancelDelayedAction, which the tested Palworld fork 2281fa31 has; without it only the ring is left out.
+
+We’d love to hear which details make a difference for you! Leave a comment, share your experience, or report a bug so we can investigate and improve Palished together: https://github.com/leloraxe/Palished/issues
+
 1.2.0-beta — lighter and sturdier under the hood
 
 The mod's folder is now Palished: delete the old PKRepairKeys folder and its line in the loader's mods list before installing.

@@ -28,12 +28,22 @@ At a repair bench, **R** repairs the selected item and **Ctrl+R** opens the norm
 **Repair All** confirmation. The buttons show the shortcuts alongside their
 localized labels. Repair costs stay unchanged.
 
+## A ring that glides
+
+The orange craft ring over a workbench moves in one even glide between the game's
+progress updates, and finishes its turn before the next item starts. It follows the
+game's own value, also when you play on a dedicated server.
+
+## A compass that tells
+
+A supply drop shows what really fell on your compass: a bandit crate or a meteorite.
+
 ## Getting started
 
 **Client only.** Requires a compatible [UE4SS loader for Palworld](https://www.nexusmods.com/palworld/mods/2237).
 
 1. Close Palworld.
-2. Copy `Palished` into your existing UE4SS `Mods` folder.
+2. Copy `Palished` into your existing UE4SS `Mods` folder, with its `Icons` folder.
 3. UE4SS hot reload uses Ctrl+R by default. Set `EnableHotReloadSystem = 0` in `UE4SS-settings.ini`, or change `HotReloadKey`.
 4. Restart the game.
 

@@ -9,18 +9,20 @@ Small UI improvements for a smoother day in Palworld.
 - A compact bar and percentage show the equipped tool's durability in the weapon HUD. Blue normally, red below 20%, like the game's own item gauge.
 - Accessory and Food slots align with Weapon, with consistent spacing between the three equipment sections.
 - The right equipment column has evenly spaced groups, with Sphere Module's bottom aligned to the last accessory row.
+- The craft ring over a workbench glides from one progress update to the next instead of jumping, and finishes its turn before the next item starts.
+- On the compass, a supply drop shows what really fell: a bandit crate or a meteorite.
 
-Repair shortcuts only act in the repair-bench menu. Disabled buttons remain disabled, the pending-repair overlay blocks repeat requests, and the game/server keeps its normal repair costs. The HUD reads durability; it does not change it.
+Repair shortcuts only act in the repair-bench menu. Disabled buttons remain disabled, the pending-repair overlay blocks repeat requests, and the game/server keeps its normal repair costs. The HUD reads durability; it does not change it. The craft ring and the compass pictures only change what is drawn: crafting, supply drops and their rewards stay the game's.
 
 ## Install
 
-**Client only.** Requires a compatible [UE4SS Experimental (Palworld)](https://www.nexusmods.com/palworld/mods/2237) installation; no server mod is required. UE4SS is not bundled. The loader must provide `ExecuteInGameThreadWithDelay` and `LoopInGameThreadWithDelay` (available in the tested Palworld fork **2281fa31**); otherwise Palished stops at load with a message in the log.
+**Client only.** Requires a compatible [UE4SS Experimental (Palworld)](https://www.nexusmods.com/palworld/mods/2237) installation; no server mod is required. UE4SS is not bundled. The loader must provide `ExecuteInGameThreadWithDelay` and `LoopInGameThreadWithDelay` (available in the tested Palworld fork **2281fa31**); otherwise Palished stops at load with a message in the log. The craft ring also needs `CancelDelayedAction` from the same fork; without it only the ring is left out, with a line in the log.
 
-1. Close Palworld. Extract the `Palished` folder into your existing UE4SS `Mods` folder, usually `Pal/Binaries/Win64/ue4ss/Mods/`.
+1. Close Palworld. Extract the `Palished` folder into your existing UE4SS `Mods` folder, usually `Pal/Binaries/Win64/ue4ss/Mods/`. Keep its `Icons` folder beside `Scripts`: the compass pictures are read from it.
 2. Use the loader you already have. For a Workshop-installed UE4SS loader, its mod folder may instead be `Mods/NativeMods/UE4SS/Mods/`.
 3. Keep the included `enabled.txt`. If your loader uses an explicit mods list, enable `Palished` there without replacing the other entries.
 4. UE4SS hot reload uses Ctrl+R by default, which conflicts with Repair All. In your existing `UE4SS-settings.ini`, set `EnableHotReloadSystem = 0`, or change `HotReloadKey`.
-5. Restart Palworld. Open a repair bench to use R or Ctrl+R; equip a tool to see its durability.
+5. Restart Palworld. Open a repair bench to use R or Ctrl+R; equip a tool to see its durability; work at a bench to see the ring.
 
 **Updating from 1.1.2 or earlier?** Delete the old mod folder and its line in the loader's mods list first, so that two copies never run together; see `INSTALL.txt`.
 
@@ -28,8 +30,8 @@ Remove only the `Palished` folder and its loader-list entry while the game is cl
 
 ## Version and testing
 
-Current release: **1.2.0-beta**. In game on this release, the author confirmed R and Ctrl+R at the repair bench, and the session's log and captures show the key hints, the durability display and the equipment alignment at work. The unarmed HUD was last confirmed in game on 1.1.2.
-Tested on Palworld **1.0.5.102999**, UE4SS Palworld fork **2281fa31**, running Windows executables through Wine/Proton. Automated checks cover menu/disabled-button guards, native repair routes, Ctrl priority, cooldown, localized button hints, the durability HUD, the unarmed icon and the equipment layout.
+Current release: **1.3.0-beta**. New in this release: the compass pictures for supply drops were seen in game on the author's dedicated server before release, and the craft ring has passed its automated checks only; it has not been confirmed in game yet. On 1.2.0 the author confirmed R and Ctrl+R at the repair bench, and that session's log and captures show the key hints, the durability display and the equipment alignment at work. The unarmed HUD was last confirmed in game on 1.1.2.
+Tested on Palworld **1.0.5.102999**, UE4SS Palworld fork **2281fa31**, running Windows executables through Wine/Proton. Automated checks cover menu/disabled-button guards, native repair routes, Ctrl priority, cooldown, localized button hints, the durability HUD, the unarmed icon, the equipment layout, the craft ring (also at a dedicated server's uneven pace) and the compass markers.
 
 Not verified across other game/loader versions, native Windows OS installations, controller bindings, or other HUD mods. UI names may change in future game updates. The durability HUD is for the equipped tool/weapon, not every inventory item.
 
@@ -50,7 +52,9 @@ lua tests/test_repair.lua ./
 lua tests/test_durability.lua ./
 lua tests/test_unarmed.lua ./
 lua tests/test_equipment_layout.lua ./
+lua tests/test_craft_ring.lua ./
+lua tests/test_supply_markers.lua ./
 python3 tools/package.py
 ```
 
-The archive contains only the mod's Lua scripts, enable marker, installation notes and license. Development tools and game assets are not bundled.
+The archive contains only the mod's Lua scripts, its two compass pictures, enable marker, installation notes and license. Development tools and game assets are not bundled.
