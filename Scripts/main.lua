@@ -144,3 +144,5 @@ local markersOK, markersError = pcall(function() require("supply_markers")(later
 if not markersOK then log("Compass supply markers load failed: " .. tostring(markersError)) end
 local bossesOK, bossesError = pcall(function() require("boss_markers")(later) end)
 if not bossesOK then log("Compass boss icons load failed: " .. tostring(bossesError)) end
+local bedsOK, bedsError = pcall(function() require("bed_count")(later) end)
+if not bedsOK then log("Bed count load failed: " .. tostring(bedsError)) end
