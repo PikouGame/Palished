@@ -28,6 +28,7 @@ w.BndEvt__WBP_RepairEquipment_WBP_IngameMenu_Repair_K2Node_ComponentBoundEvent_2
 w.BndEvt__WBP_RepairEquipment_WBP_IngameMenu_Repair_K2Node_ComponentBoundEvent_3_OnClickedRepairAllButton__DelegateSignature=function()count.all=count.all+1 end
 package.preload.UEHelpers=function()return {GetKismetTextLibrary=function()return {Conv_StringToText=function(_,s)return s end}end}end
 package.preload.durability=function()return {}end
+package.preload.settings=function()return setmetatable({},{__index=function()return true end})end
 local layoutLater
 package.preload.equipment_layout=function()return function(later)layoutLater=later end end
 local ringLater

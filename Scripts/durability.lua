@@ -1,6 +1,7 @@
 -- Read-only equipped-tool durability, inside the existing weapon HUD tile; its timer also drives unarmed.update.
 local helpers = require("UEHelpers")
 local unarmed = require("unarmed")
+local settings = require("settings") -- durabilityBar, unarmedTile
 local CLASS = "WBP_Ingame_PlayerGauge_Separated_C"
 local PATH = "/Game/Pal/Blueprint/UI/UserInterface/InGame/PlayerGauge/WBP_Ingame_PlayerGauge_Separated.WBP_Ingame_PlayerGauge_Separated_C"
 local RED, BLUE = {R=1,G=0.12,B=0.08,A=1}, {R=0.35,G=0.85,B=1,A=1}
@@ -51,8 +52,9 @@ end
 local function update()
     local hud=state.hud
     if not valid(hud) then return end
-    if not valid(state.bar) or not valid(state.text) then create(hud) end
-    if unarmed.update(hud) then hide();return end
+    if settings.durabilityBar and (not valid(state.bar) or not valid(state.text)) then create(hud) end
+    if settings.unarmedTile and unarmed.update(hud) then hide();return end
+    if not settings.durabilityBar then return end
     if hud.isRiding or not hud.Canvas_WeaponInfo:IsVisible() or not hud.Icon_Weapon:IsVisible() then hide();return end
     system=system or helpers.GetKismetSystemLibrary()
     local weapon=system:Conv_SoftObjectReferenceToObject(hud.nowHasWeapon)

@@ -2,6 +2,7 @@
 assert(type(ExecuteInGameThreadWithDelay) == "function" and type(LoopInGameThreadWithDelay) == "function",
     "Palished needs a UE4SS loader with ExecuteInGameThreadWithDelay and LoopInGameThreadWithDelay")
 local UEHelpers = require("UEHelpers")
+local settings = require("settings")
 local CLASS = "WBP_RepairEquipment_C"
 local PATH = "/Game/Pal/Blueprint/UI/Repair/WBP_RepairEquipment.WBP_RepairEquipment_C"
 local SINGLE = "BndEvt__WBP_RepairEquipment_WBP_IngameMenu_Repair_K2Node_ComponentBoundEvent_2_OnClickedRepairButton__DelegateSignature"
@@ -70,17 +71,19 @@ local function installHooks()
         end
     end
 end
-NotifyOnNewObject(PATH, function(window)
-    seen = true
-    later(100, function() installHooks(); labelWindow(window) end)
-    later(600, function() labelWindow(window) end)
-end)
--- A mod loaded in the middle of a game finds the windows that already exist.
--- One second after load, so that nothing of ours runs on the game thread while the scripts are still loading.
-later(1000, function()
-    installHooks()
-    for _, window in ipairs(FindAllOf(CLASS) or {}) do seen = true labelWindow(window) end
-end)
+if settings.repairKeys then
+    NotifyOnNewObject(PATH, function(window)
+        seen = true
+        later(100, function() installHooks(); labelWindow(window) end)
+        later(600, function() labelWindow(window) end)
+    end)
+    -- A mod loaded in the middle of a game finds the windows that already exist.
+    -- One second after load, so that nothing of ours runs on the game thread while the scripts are still loading.
+    later(1000, function()
+        installHooks()
+        for _, window in ipairs(FindAllOf(CLASS) or {}) do seen = true labelWindow(window) end
+    end)
+end
 
 local function activeWindow()
     seen = false
@@ -129,20 +132,20 @@ local function queue(mode)
         dispatch(selected)
     end)
 end
-RegisterKeyBind(Key.R, function() queue("single") end)
-RegisterKeyBind(Key.R, {ModifierKey.CONTROL}, function() queue("all") end)
-log("Loaded: R = selected item; Ctrl+R = Repair All. Repair bench only; vanilla costs and confirmation.")
-local hudOK, hudError = pcall(require, "durability")
-if not hudOK then log("HUD load failed: " .. tostring(hudError)) end
-local layoutOK, layoutError = pcall(function() require("equipment_layout")(later) end)
-if not layoutOK then log("Equipment layout load failed: " .. tostring(layoutError)) end
-local ringOK, ringError = pcall(function() require("craft_ring")(later) end)
-if not ringOK then log("Craft ring load failed: " .. tostring(ringError)) end
-local timeOK, timeError = pcall(function() require("craft_time")(later) end)
-if not timeOK then log("Craft time load failed: " .. tostring(timeError)) end
-local markersOK, markersError = pcall(function() require("supply_markers")(later) end)
-if not markersOK then log("Compass supply markers load failed: " .. tostring(markersError)) end
-local bossesOK, bossesError = pcall(function() require("boss_markers")(later) end)
-if not bossesOK then log("Compass boss icons load failed: " .. tostring(bossesError)) end
-local bedsOK, bedsError = pcall(function() require("bed_count")(later) end)
-if not bedsOK then log("Bed count load failed: " .. tostring(bedsError)) end
+if settings.repairKeys then
+    RegisterKeyBind(Key.R, function() queue("single") end)
+    RegisterKeyBind(Key.R, {ModifierKey.CONTROL}, function() queue("all") end)
+    log("Loaded: R = selected item; Ctrl+R = Repair All. Repair bench only; vanilla costs and confirmation.")
+end
+local function start(on, label, fn)
+    if not on then return end
+    local ok, err = pcall(fn)
+    if not ok then log(label .. " load failed: " .. tostring(err)) end
+end
+start(settings.durabilityBar or settings.unarmedTile, "HUD", function() require("durability") end)
+start(settings.equipmentLayout, "Equipment layout", function() require("equipment_layout")(later) end)
+start(settings.craftRing, "Craft ring", function() require("craft_ring")(later) end)
+start(settings.craftTime, "Craft time", function() require("craft_time")(later) end)
+start(settings.compassSupplyDrops, "Compass supply markers", function() require("supply_markers")(later) end)
+start(settings.compassBosses, "Compass boss icons", function() require("boss_markers")(later) end)
+start(settings.bedCount, "Bed count", function() require("bed_count")(later) end)

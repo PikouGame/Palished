@@ -223,8 +223,9 @@ local function boot(existing)
         GetKismetSystemLibrary=function() W.libraryCalls=W.libraryCalls+1;return W.library end,
         GetKismetTextLibrary=function() return {Conv_StringToText=function(_,s)
             assert(type(s)=='string','string expected');return text(s) end} end}
-    package.loaded.durability=nil;package.loaded.unarmed=nil;package.loaded.UEHelpers=nil
+    package.loaded.durability=nil;package.loaded.unarmed=nil;package.loaded.UEHelpers=nil;package.loaded.settings=nil
     package.preload.UEHelpers=function() return helpers end
+    package.preload.settings=function() return SETTINGS or {durabilityBar=true,unarmedTile=true} end
     if existing then existing() end
     assert(require('durability')==true,'the HUD module exposes nothing (no stop switch, no state)')
     W.unarmed=require('unarmed')
@@ -555,6 +556,17 @@ do
     hud.isRiding=true;W.advance(500);hud.isRiding=false;W.advance(500)
     assert(W.libraryCalls==1,'library fetched again: '..W.libraryCalls)
     expectShown(hud,20,CYAN,'drawn with the kept library')
+end
+
+-- 13. config: durabilityBar off builds no bar, even with a tool in hand; the Unarmed tile still works
+do
+    SETTINGS={durabilityBar=false,unarmedTile=true}
+    local hud=start(80,100);W.advance(1000)
+    assert(#W.constructed==0,'no bar or label constructed with durabilityBar off')
+    local menu,source=newMenu();announce(MENU,menu);W.advance(700)
+    menu.CachedSelectedWeaponListWidget=source;W.advance(300)
+    assert(hud.Icon_Weapon.visibility==3,'fist still shown with durabilityBar off')
+    SETTINGS=nil
 end
 
 print=realprint
