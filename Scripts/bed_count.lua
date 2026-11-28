@@ -2,8 +2,10 @@
 -- The game's panel (WBP_IngameMenu_Task_Simple, "Set Camp Pal and Bed Num") writes "beds/Pals" for every Pal of the
 -- base, in red with "Pals without Pal beds will get stressed!" when the Pals outnumber the beds. A Pal for which the
 -- game's own IsNocturnal() is true never sleeps (the Insomnia passive: "Does not sleep and continues to work even at
--- night"; every Dark Pal carries the species Nocturnal flag), so it needs no bed. After the game's "Set Pal Slots",
--- this writes "beds/Pals that sleep", and takes the red and the warning away when the beds are enough.
+-- night"), so it needs no bed. After the game's "Set Pal Slots", this writes "beds/Pals that sleep", and takes the red
+-- and the warning away when the beds are enough.
+-- Seen in game on 2026-11-28: IsNocturnal() is true for Insomnia Pals only. Dark Pals (Bastet, NightLady,
+-- Manticore_Dark), whose species carries the Nocturnal flag of DT_PalMonsterParameter, answer false and stay counted.
 -- Writes only those two widgets of the panel, and only when the base has a Pal that never sleeps.
 local helpers = require("UEHelpers")
 local PATH = "/Game/Pal/Blueprint/UI/UserInterface/IngameMenu/Task/WBP_IngameMenu_Task_Simple.WBP_IngameMenu_Task_Simple_C"
@@ -78,5 +80,5 @@ return function(later)
     end)
     -- A mod loaded in the middle of a game finds the function already there (one second after load: see main.lua).
     later(1000, hook)
-    log("Loaded: base bed count leaves out the Pals that never sleep (Insomnia, Dark Pals)")
+    log("Loaded: base bed count leaves out the Pals that never sleep (the game's IsNocturnal: Insomnia)")
 end

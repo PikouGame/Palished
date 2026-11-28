@@ -8,7 +8,7 @@ local SRC=assert(io.open(root..'Scripts/bed_count.lua')):read('a')
 local PATH='/Game/Pal/Blueprint/UI/UserInterface/IngameMenu/Task/WBP_IngameMenu_Task_Simple.WBP_IngameMenu_Task_Simple_C'
 local HOOK=PATH..':Set Pal Slots'
 local WHITE='/Game/Pal/Material/UI/Fontcolor/MI_UI_Color_White_01.MI_UI_Color_White_01'
-local LOADED='[Palished] Loaded: base bed count leaves out the Pals that never sleep (Insomnia, Dark Pals)'
+local LOADED='[Palished] Loaded: base bed count leaves out the Pals that never sleep (the game\'s IsNocturnal: Insomnia)'
 
 local E
 local function obj(t) t=t or {};t.alive=true;function t:IsValid() return self.alive end return t end
