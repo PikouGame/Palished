@@ -3,7 +3,7 @@ import hashlib
 import zipfile
 root=Path(__file__).resolve().parents[1]
 files=['Scripts/main.lua','Scripts/durability.lua','Scripts/equipment_layout.lua','Scripts/unarmed.lua','Scripts/craft_ring.lua','Scripts/craft_time.lua',
-       'Scripts/supply_markers.lua','Icons/supply-crate.png','Icons/supply-meteorite.png','enabled.txt','INSTALL.txt','LICENSE.txt']
+       'Scripts/supply_markers.lua','Scripts/boss_markers.lua','Icons/supply-crate.png','Icons/supply-meteorite.png','enabled.txt','INSTALL.txt','LICENSE.txt']
 out=root/'build/Palished-1.3.0-beta.zip'
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:

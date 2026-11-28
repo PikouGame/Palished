@@ -36,6 +36,8 @@ local timeLater
 package.preload.craft_time=function()return function(later)timeLater=later end end
 local markersLater
 package.preload.supply_markers=function()return function(later)markersLater=later end end
+local bossesLater
+package.preload.boss_markers=function()return function(later)bossesLater=later end end
 Key={R=82};ModifierKey={CONTROL=17}
 function RegisterKeyBind(_,a,b)keys[b and 'all' or 'single']=b or a end
 -- the loader's async-thread callbacks can be lost: only the game-thread timers are allowed
@@ -77,6 +79,7 @@ assert(ringLater==layoutLater,'the craft ring module gets the same game-thread t
 assert(timeLater==layoutLater,'the craft time module gets the same game-thread timer')
 layoutLater(0,function()error('boom')end);advance(1);assert(logs[#logs]:find('ERROR',1,true) and logs[#logs]:find('boom',1,true));logs[#logs]=nil
 assert(markersLater==layoutLater,"the compass markers module gets the same game-thread timer")
+assert(bossesLater==layoutLater,"the compass boss module gets the same game-thread timer")
 windows={w};for _,fn in pairs(notifications)do fn(w)end;advance(650)
 assert(singleText.text=='Repair [R]' and allText.text=='Repair All [Ctrl+R]','labels')
 local function labelLogs(text)local n=0;for _,l in ipairs(logs)do if l:find('Label: '..text..'\n',1,true)then n=n+1 end end;return n end

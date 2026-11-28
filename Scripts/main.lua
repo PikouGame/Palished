@@ -142,3 +142,5 @@ local timeOK, timeError = pcall(function() require("craft_time")(later) end)
 if not timeOK then log("Craft time load failed: " .. tostring(timeError)) end
 local markersOK, markersError = pcall(function() require("supply_markers")(later) end)
 if not markersOK then log("Compass supply markers load failed: " .. tostring(markersError)) end
+local bossesOK, bossesError = pcall(function() require("boss_markers")(later) end)
+if not bossesOK then log("Compass boss icons load failed: " .. tostring(bossesError)) end
