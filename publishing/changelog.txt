@@ -1,9 +1,13 @@
-1.3.0-beta — a ring that glides, a compass that tells
+1.3.0-beta — a compass that tells, a base that counts right
 
 The craft ring over a workbench now glides from one progress update to the next instead of jumping and waiting, and finishes its turn before the next item starts. It follows the game's own value and is never ahead of it; connected to a dedicated server, it keeps the server's pace.
-On the compass, a supply drop now shows what really fell: a bandit crate or a meteorite. Any other marker keeps the game's icon. The two pictures are in the mod's Icons folder: keep it beside Scripts.
-Both only change what is drawn. Crafting, supply drops, items and saves stay the game's.
-The craft ring needs a loader with CancelDelayedAction, which the tested Palworld fork 2281fa31 has; without it only the ring is left out.
+A workbench's craft panel now shows the time left on its whole queue next to the count, counting down every second at the game's own pace.
+On the compass, a supply drop now shows what really fell: a bandit crate or a meteorite. The two pictures are in the mod's Icons folder: keep it beside Scripts.
+On the compass, a field boss or bounty within 300 m (a fast-travel statue's distance) now shows with the world map's own icon: "?" while its place is still hidden, its portrait once found with a boss badge, and the game's blue check once defeated.
+The base panel now counts Pal beds against the Pals that sleep: Insomnia Pals and Dark Pals work through the night and no longer set off the bed warning.
+Every feature can now be turned off in config.lua. A missing line keeps the feature on; keep your config.lua when you update.
+All of these only change what is drawn. Crafting, supply drops, bosses, Pals, items and saves stay the game's.
+The craft ring and the craft time need a loader with CancelDelayedAction, which the tested Palworld fork 2281fa31 has; without it only those two are left out.
 
 We’d love to hear which details make a difference for you! Leave a comment, share your experience, or report a bug so we can investigate and improve Palished together: https://github.com/leloraxe/Palished/issues
 
