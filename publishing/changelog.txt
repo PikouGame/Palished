@@ -1,3 +1,11 @@
+1.3.1-beta — a crash fix for the compass boss icons
+
+Fixed a game crash with the compass boss icons on, most often a few seconds after returning to the title screen or after joining a world again. The game unloads the skull badge's picture at the title screen, and Palished kept using the old one in the next world. It now takes the picture again whenever the game has let it go.
+Seen on the author's dedicated server: with 1.3.0 a client crashed on the 7th trip from the server to the title screen and back; with this fix, 25 trips in a row ran without a Palished crash.
+Nothing else changes: keep your config.lua when you update.
+
+We’d love to hear which details make a difference for you! Leave a comment, share your experience, or report a bug so we can investigate and improve Palished together: https://github.com/leloraxe/Palished/issues
+
 1.3.0-beta — a compass that tells, a base that counts right
 
 The craft ring over a workbench now glides from one progress update to the next instead of jumping and waiting, and finishes its turn before the next item starts. It follows the game's own value and is never ahead of it; connected to a dedicated server, it keeps the server's pace.
