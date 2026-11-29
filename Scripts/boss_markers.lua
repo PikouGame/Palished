@@ -108,6 +108,9 @@ local function make(i)
     local badge = StaticConstructObject(StaticFindObject(IMAGE), icon.WidgetTree, FName("PalishedBossBadge"))
     assert(valid(badge), "Could not create the boss badge")
     m.badge = badge
+    -- The texture is held only by our badges: the game collects it at the title screen and once every badge is given
+    -- back. A dead handle here would write into freed memory (client crashes of 2026-11-28), so it is taken again.
+    if not valid(skull) then skull = asset(SKULL) end
     badge:SetBrushFromTexture(skull, false)
     badge:SetVisibility(COLLAPSED)
     local corner, place = check:GetParent():AddChildToCanvas(badge), check.Slot
@@ -162,7 +165,7 @@ local function adopt(o)
     compass, made, failure = o, {}, nil
     utility = utility or asset(UTILITY)
     widgets = widgets or asset(WIDGETS)
-    skull = skull or asset(SKULL)
+    if not valid(skull) then skull = asset(SKULL) end
     bosses = bosses or read(o)
     guarded()
 end

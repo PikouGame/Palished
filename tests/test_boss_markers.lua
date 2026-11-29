@@ -133,12 +133,18 @@ local function load(opts)
     end
     E.pc=obj({});E.holderClass=obj({});E.iconClass=obj({});E.skull=obj({});E.imageClass=obj({})
     local found={[LIST]=list,[HOLDER]=E.holderClass,[ICON]=E.iconClass,[SKULL]=E.skull,[WIDGETS]=widgets,[UTILITY]=utility,[IMAGE]=E.imageClass}
-    StaticFindObject=function(path) assert(found[path],'unexpected find '..path);return found[path] end
-    LoadAsset=function(path) error('nothing to load: '..path) end
+    StaticFindObject=function(path) -- an asset not loaded comes back as an invalid object, as in UE4SS
+        if path==SKULL and not found[path] then return {IsValid=function() return false end} end
+        assert(found[path],'unexpected find '..path);return found[path] end
+    E.found=found
+    LoadAsset=function(path) -- the skull can be loaded again once collected (E.reload: the new texture)
+        if path==SKULL and E.reload then local t=E.reload;E.reload=nil;E.skull=t;found[SKULL]=t;E.loads=(E.loads or 0)+1;return t end
+        error('nothing to load: '..path)
+    end
     StaticConstructObject=function(class,outer,fname)
         assert(class==E.imageClass and outer.alive and fname:ToString()=='PalishedBossBadge')
         local b=widget({kind='badge',visibility=4})
-        function b:SetBrushFromTexture(t,match) assert(t==E.skull and match==false);self.texture=t end
+        function b:SetBrushFromTexture(t,match) assert(t.alive,'SetBrushFromTexture on a collected texture');assert(t==E.skull and match==false);self.texture=t end
         return b
     end
     LoopInGameThreadWithDelay=function(ms,fn) assert(ms==1000 and not E.loop);E.loop=fn end
@@ -240,7 +246,26 @@ do
     load({nobody=true});c=compass();E.notify[COMPASS](c);advance(3500);assert(E.creates==0 and logged('ERROR')==0,'no player, nothing')
 end
 
+-- 7. the skull texture collected (the game unloads it at each return to the title screen, and when no badge holds it):
+--    the next badge takes the texture again, never the dead handle (a dead one is written into freed memory: crash of 2026-11-28)
+do
+    load();walk(0);local c=compass();E.notify[COMPASS](c);advance(1500)
+    local first=E.skull;assert(badgeOf(holders(c)[1]).texture==first,'first badge')
+    -- the title screen: the compass and the texture go; the next world brings a new compass
+    c.alive=false;first.alive=false;E.found[SKULL]=nil;E.reload=obj({})
+    advance(1000);local d=compass();E.notify[COMPASS](d);advance(1500)
+    assert(#holders(d)==1,'the new world\'s icon is made ('..tostring(E.logs[#E.logs])..')')
+    local b=badgeOf(holders(d)[1]);assert(b.texture==E.skull and E.skull~=first and E.skull.alive,'the new world\'s badge has a live texture')
+    assert(logged('ERROR')==0,'no error')
+    -- mid-world: every badge given back, the texture collected, a boss comes near again
+    walk(-460);advance(1000);assert(count(d.CustomMarkerMap.entries)==0,'all given back')
+    local second=E.skull;second.alive=false;E.found[SKULL]=nil;E.reload=obj({})
+    walk(0);advance(1000);assert(#holders(d)==1,'remade ('..tostring(E.logs[#E.logs])..')');b=badgeOf(holders(d)[1])
+    assert(b.texture==E.skull and E.skull~=second and E.skull.alive,'remade with a live texture')
+    assert(E.loads==2 and logged('ERROR')==0,'loaded again twice, no error')
+end
+
 print=realprint
 print('PASS: map list once, oil rigs out; made within 350 m on the same layer, given back beyond 450 m; compass told 300 m;'
     ..' map icon with its SetBoss arguments, 0.75 in the picture box; skull only on a found boss not defeated; defeated asked no more;'
-    ..' new compass, dead holder, error, no map data, no player.')
+    ..' new compass, dead holder, error, no map data, no player; a collected skull texture is taken again.')
